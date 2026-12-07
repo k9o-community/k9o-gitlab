@@ -1,0 +1,152 @@
+openapi: "3.1.0"
+info:
+  title: GitLab Runtime API
+  description: |
+    GitLab MR + pipeline + deployment event ingestion + outbound MR comment / pipeline trigger.
+
+    OpenAPI 3.1.0 with snake_case operationId, grounded schemas and the
+    K9oErrorEnvelope component.
+  version: "1.0.3"
+  contact: { name: Kilimanjaro, url: https://kilimanjaro.dev }
+
+servers:
+  - url: "{baseUrl}/@{projectSlug}/extensions/gitlab/v1"
+    description: GitLab Runtime API (project-scoped, v2.5.68 URL grammar)
+    variables:
+      baseUrl:
+        default: "https://{orgSlug}.api.k9o.io"
+        description: Org-scoped API base per subdomain routing mode
+      projectSlug:
+        default: "my-project"
+        description: Project slug (kebab-case; `[a-z][a-z0-9-]{1,62}`)
+
+tags:
+  - { name: lifecycle }
+  - { name: merge-requests }
+  - { name: pipelines }
+
+paths:
+
+  /install:
+    post:
+      operationId: install
+      x-k9o-method: "lifecycle.install"
+      summary: Install / re-install extension
+      description: Refuses with GITLAB_CREDENTIAL_BROKER_UNAVAILABLE until the platform's credential service is available.
+      tags: [lifecycle]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, additionalProperties: true } } }
+      responses:
+        "200":
+          description: Success
+          content: { application/json: { schema: { type: object, additionalProperties: true } } }
+        "4XX":
+          description: Client error
+          content: { application/json: { schema: { $ref: "#/components/schemas/K9oErrorEnvelope" } } }
+        "5XX":
+          description: Server error
+          content: { application/json: { schema: { $ref: "#/components/schemas/K9oErrorEnvelope" } } }
+
+  /uninstall:
+    post:
+      operationId: uninstall
+      x-k9o-method: "lifecycle.uninstall"
+      summary: Uninstall extension
+      tags: [lifecycle]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, additionalProperties: true } } }
+      responses:
+        "200":
+          description: Success
+          content: { application/json: { schema: { type: object, additionalProperties: true } } }
+        "4XX":
+          description: Client error
+          content: { application/json: { schema: { $ref: "#/components/schemas/K9oErrorEnvelope" } } }
+        "5XX":
+          description: Server error
+          content: { application/json: { schema: { $ref: "#/components/schemas/K9oErrorEnvelope" } } }
+
+  /merge-requests/{mr_iid}/comments:
+    post:
+      operationId: merge_request_comment
+      x-k9o-method: "mergeRequests.comment"
+      summary: Comment on MR
+      tags: [merge-requests]
+      parameters:
+        - { name: mr_iid, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, additionalProperties: true } } }
+      responses:
+        "200":
+          description: Success
+          content: { application/json: { schema: { type: object, additionalProperties: true } } }
+        "4XX":
+          description: Client error
+          content: { application/json: { schema: { $ref: "#/components/schemas/K9oErrorEnvelope" } } }
+        "5XX":
+          description: Server error
+          content: { application/json: { schema: { $ref: "#/components/schemas/K9oErrorEnvelope" } } }
+
+  /pipelines/trigger:
+    post:
+      operationId: pipeline_trigger
+      x-k9o-method: "pipelines.trigger"
+      summary: Trigger pipeline
+      tags: [pipelines]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, additionalProperties: true } } }
+      responses:
+        "200":
+          description: Success
+          content: { application/json: { schema: { type: object, additionalProperties: true } } }
+        "4XX":
+          description: Client error
+          content: { application/json: { schema: { $ref: "#/components/schemas/K9oErrorEnvelope" } } }
+        "5XX":
+          description: Server error
+          content: { application/json: { schema: { $ref: "#/components/schemas/K9oErrorEnvelope" } } }
+
+  /pipelines/{pipeline_id}:
+    get:
+      operationId: pipeline_get_status
+      x-k9o-method: "pipelines.status"
+      summary: Get pipeline status
+      tags: [pipelines]
+      parameters:
+        - { name: pipeline_id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Success
+          content: { application/json: { schema: { type: object, additionalProperties: true } } }
+        "4XX":
+          description: Client error
+          content: { application/json: { schema: { $ref: "#/components/schemas/K9oErrorEnvelope" } } }
+        "5XX":
+          description: Server error
+          content: { application/json: { schema: { $ref: "#/components/schemas/K9oErrorEnvelope" } } }
+
+components:
+  schemas:
+    K9oErrorEnvelope:
+      type: object
+      required: [ok, error, code]
+      properties:
+        ok: { type: boolean, enum: [false] }
+        error: { type: string }
+        code:
+          type: string
+          enum:
+            - K9O_VALIDATION_ERROR
+            - K9O_UNAUTHORIZED
+            - K9O_FORBIDDEN
+            - K9O_NOT_FOUND
+            - K9O_RATE_LIMITED
+            - K9O_BFF_INTERNAL_ERROR
+            - K9O_WEBHOOK_SIGNATURE_INVALID
+            - GITLAB_TOKEN_INVALID
+            - GITLAB_PROJECT_NOT_FOUND
+            - GITLAB_RATE_LIMITED

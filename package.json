@@ -1,0 +1,21 @@
+{
+  "name": "@k9o-ext/gitlab",
+  "version": "1.0.6",
+  "description": "GitLab OAuth bidirectional connector for Kilimanjaro Extensions",
+  "type": "module",
+  "main": "src/main.ts",
+  "types": "src/main.ts",
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "build:static": "rm -rf static && mkdir -p static/dist && cp openapi.yaml static/openapi.yaml"
+  },
+  "dependencies": {
+    "@k9o/extension-runtime": "^1.7.0",
+    "@k9o/extension-manifest": "^1.7.0"
+  },
+  "devDependencies": {
+    "bun-types": "^1.1.0",
+    "typescript": "^5.6.0"
+  }
+}
